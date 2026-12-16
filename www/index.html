@@ -39,6 +39,20 @@ h1{margin:0 0 4px;font-size:30px}
 .simon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pad{aspect-ratio:1;border-radius:24px;border:0;opacity:.35;transition:opacity .1s}
 .pad.lit{opacity:1;filter:brightness(1.3)}
+.catbox{position:relative;display:flex;flex-direction:column;align-items:center}
+#cat{font-size:140px;line-height:1.1}
+.bubble{background:#fff;color:#222;padding:10px 16px;border-radius:18px;font-size:17px;min-height:46px;max-width:92%;text-align:center;margin-bottom:10px;display:flex;align-items:center;justify-content:center}
+.wob{animation:wob .4s}
+@keyframes wob{25%{transform:rotate(-10deg) scale(1.08)}75%{transform:rotate(10deg) scale(1.08)}}
+.shake{animation:shk .5s 2}
+@keyframes shk{20%{transform:translateX(-14px) rotate(-8deg)}40%{transform:translateX(14px) rotate(8deg)}60%{transform:translateX(-10px)}80%{transform:translateX(10px)}}
+.spin{animation:spn .8s}
+@keyframes spn{to{transform:rotate(360deg)}}
+.fl{position:absolute;font-size:30px;pointer-events:none;animation:up 1.2s forwards}
+@keyframes up{to{transform:translateY(-130px);opacity:0}}
+.food{display:flex;gap:10px;margin-top:22px;justify-content:center}
+.food button{font-size:30px;background:var(--card);border:1px solid #ffffff22;border-radius:16px;padding:12px 16px}
+.food button:active{transform:scale(.9)}
 #res{position:absolute;inset:0;background:#0f1226f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
 .big{font-size:52px;font-weight:800}
 .go{background:var(--a);border:0;color:#fff;font-size:20px;padding:14px 34px;border-radius:30px}
@@ -48,10 +62,11 @@ h1{margin:0 0 4px;font-size:30px}
 
 <div id="home" class="scr">
   <h1>🧠 Asah Otak</h1>
-  <p class="sub">Latih hitungan, memori, dan fokus</p>
+  <p class="sub">Latih otak, atau santai dulu sama kucing</p>
   <div class="card" onclick="math()"><div class="ic" style="background:#7c5cff33">➗</div><div><b>Hitung Kilat</b><small id="h1"></small></div></div>
   <div class="card" onclick="mem()"><div class="ic" style="background:#25d0ab33">🃏</div><div><b>Memori Kartu</b><small id="h2"></small></div></div>
   <div class="card" onclick="simon()"><div class="ic" style="background:#ff6b8b33">🎵</div><div><b>Urutan Ingat</b><small id="h3"></small></div></div>
+  <div class="card" onclick="cat()"><div class="ic" style="background:#ffc85733">🐱</div><div><b>Kucing Nyaman</b><small id="h4"></small></div></div>
 </div>
 
 <div id="g" class="scr hid">
@@ -87,15 +102,26 @@ function setBest(k,v,low){
   }
   return false;
 }
-function beep(f){
+function inc(k){
+  const h=H();h[k]=(h[k]||0)+1;
+  try{localStorage.setItem('ao',JSON.stringify(h))}catch(e){}
+  return h[k];
+}
+function tone(a,b,d,ty,v){
   try{
     AC=AC||new(window.AudioContext||window.webkitAudioContext)();
-    const o=AC.createOscillator(),g=AC.createGain();
-    o.frequency.value=f;g.gain.value=.15;
+    const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
+    o.type=ty||'sine';
+    o.frequency.setValueAtTime(a,n);
+    o.frequency.linearRampToValueAtTime(b,n+d);
+    g.gain.setValueAtTime(v||.15,n);
+    g.gain.linearRampToValueAtTime(0,n+d);
     o.connect(g);g.connect(AC.destination);
-    o.start();o.stop(AC.currentTime+.15);
+    o.start();o.stop(n+d);
   }catch(e){}
 }
+function beep(f){tone(f,f,.15)}
+function meow(){tone(450,850,.22,'triangle');setTimeout(()=>tone(850,420,.28,'triangle'),220)}
 
 function home(){
   run++;clearInterval(T);
@@ -106,6 +132,7 @@ function home(){
   $('#h1').textContent=r('math',' poin');
   $('#h2').textContent=r('mem',' langkah');
   $('#h3').textContent=r('simon',' level');
+  $('#h4').textContent=best('cat')?'Total elusan: '+best('cat')+' ❤️':'Santai, elus, dan tertawa';
 }
 function openG(t){
   run++;clearInterval(T);
@@ -141,4 +168,194 @@ function math(){
   upd();
   T=setInterval(()=>{
     t--;bi.style.width=Math.max(0,t/45*100)+'%';upd();
-    if(t
+    if(t<=0)end();
+  },1000);
+  function end(){
+    const nb=setBest('math',sc);
+    fin(sc+' poin',nb?'Rekor baru! 🎉':'Rekor: '+best('math')+' poin',math);
+  }
+  function next(){
+    lock=false;
+    const lv=Math.min(4,1+Math.floor(sc/5));
+    let a,b,op=['+','-','×'][rnd(lv>1?3:2)];
+    if(op==='×'){a=2+rnd(lv+6);b=2+rnd(lv+6);ans=a*b}
+    else{
+      a=5+rnd(lv*12);b=5+rnd(lv*12);
+      if(op==='-'&&b>a)[a,b]=[b,a];
+      ans=op==='+'?a+b:a-b;
+    }
+    const o=new Set([ans]);
+    while(o.size<4){o.add(ans+(1+rnd(5))*(rnd(2)?1:-1))}
+    const arr=[...o].sort(()=>Math.random()-.5);
+    $('#body').innerHTML='<div class="q">'+a+' '+op+' '+b+'</div><div class="ans">'+
+      arr.map(v=>'<button class="btn" data-v="'+v+'">'+v+'</button>').join('')+'</div>';
+    $('#body').querySelectorAll('.btn').forEach(bt=>bt.onclick=()=>{
+      if(lock||t<=0)return;
+      lock=true;
+      const ok=+bt.dataset.v===ans;
+      bt.classList.add(ok?'ok':'no');
+      if(ok){sc++;streak++}else{t=Math.max(0,t-3);streak=0}
+      upd();
+      $('#msg').textContent=streak>=3?'🔥 Beruntun x'+streak:(ok?'':'-3 detik');
+      setTimeout(()=>{if(t>0)next()},ok?250:500);
+    });
+  }
+  next();
+}
+
+/* 2. MEMORI KARTU */
+function mem(){
+  openG('Memori Kartu');
+  const em=['🐱','🚀','🍕','⚽','🌈','🎸','🦊','💎'];
+  const cs=[...em,...em].sort(()=>Math.random()-.5);
+  let f=[],mv=0,ok=0,lock=false,t=0;
+  const upd=()=>stat(['Langkah',mv],['Waktu',t+'s']);
+  upd();
+  T=setInterval(()=>{t++;upd()},1000);
+  $('#msg').textContent='Cari semua pasangan kartu';
+  $('#body').innerHTML='<div class="mem">'+cs.map(e=>'<button class="k">'+e+'</button>').join('')+'</div>';
+  const ks=[...$('#body').querySelectorAll('.k')];
+  ks.forEach((k,i)=>k.onclick=()=>{
+    if(lock||k.classList.contains('on')||k.classList.contains('done'))return;
+    k.classList.add('on');f.push(i);
+    if(f.length===2){
+      mv++;upd();
+      const [a,b]=f;
+      if(cs[a]===cs[b]){
+        ks[a].className='k done';ks[b].className='k done';
+        ok++;f=[];
+        if(ok===8){
+          const nb=setBest('mem',mv,1);
+          fin(mv+' langkah',t+' detik · '+(nb?'Rekor baru! 🎉':'Rekor: '+best('mem')+' langkah'),mem);
+        }
+      }else{
+        lock=true;
+        setTimeout(()=>{ks[a].classList.remove('on');ks[b].classList.remove('on');f=[];lock=false},700);
+      }
+    }
+  });
+}
+
+/* 3. URUTAN INGAT */
+function simon(){
+  openG('Urutan Ingat');
+  const id=run;
+  const col=['#ff6b8b','#25d0ab','#ffc857','#7c5cff'],fr=[262,330,392,523];
+  let seq=[],lv=0,inp=0,can=false;
+  $('#body').innerHTML='<div class="simon">'+col.map(c=>'<button class="pad" style="background:'+c+'"></button>').join('')+'</div>';
+  const pads=[...$('#body').querySelectorAll('.pad')];
+  const upd=()=>stat(['Level',lv],['Rekor',best('simon')||0]);
+  async function flash(i,ms){
+    pads[i].classList.add('lit');beep(fr[i]);
+    await sleep(ms);
+    pads[i].classList.remove('lit');
+  }
+  async function play(){
+    can=false;$('#msg').textContent='Perhatikan...';
+    await sleep(700);
+    for(const s of seq){
+      if(id!==run)return;
+      await flash(s,Math.max(200,450-lv*15));
+      await sleep(150);
+    }
+    if(id!==run)return;
+    inp=0;can=true;$('#msg').textContent='Giliranmu!';
+  }
+  function nextLv(){
+    if(id!==run)return;
+    lv++;seq.push(rnd(4));upd();play();
+  }
+  pads.forEach((p,i)=>p.onclick=()=>{
+    if(!can)return;
+    flash(i,150);
+    if(i!==seq[inp]){
+      can=false;
+      const done=lv-1;
+      const nb=done>0&&setBest('simon',done);
+      setTimeout(()=>fin(done+' level',nb?'Rekor baru! 🎉':'Rekor: '+(best('simon')||0)+' level',simon),400);
+      return;
+    }
+    inp++;
+    if(inp===seq.length){
+      can=false;$('#msg').textContent='Bagus! 👍';
+      setTimeout(nextLv,700);
+    }
+  });
+  upd();nextLv();
+}
+
+/* 4. KUCING NYAMAN */
+function cat(){
+  openG('Kucing Nyaman');
+  const id=run;
+  let love=0,full=0,busy=false,tick=0;
+  const talk=['Mrrp... di situ, enak...','Lagi dong, jangan berhenti!','Aku bukan guling, tapi boleh sih.','Dengkurku bunyi sendiri lho 😳','Hari ini kamu hebat. Aku yang bilang.','Sstt, aku lagi pura-pura sibuk.','Tangan kamu hangat, aku jadi betah.','Tarik napas... hembuskan... meong.','Aku punya 9 nyawa, 9 elusan juga boleh.'];
+  const idle=['Halo? Kamu masih di situ? 👀','Aku nungguin dielus nih...','Ada semut lewat... aku curiga 🐜','Aku bukan tidur, cuma merem panjang.','Kalau lapar bilang ya, aku juga lapar.','Tadi aku mimpi jadi singa. Auman: meow.'];
+  const food={'🐟':['Ikan! Aku terharu 😭','Nyam nyam, enak banget!'],'🍤':['Kerupuk! KRESS KRESS!','Renyah banget, suaranya bikin senang'],'🥛':['Susu... aku jadi punya kumis putih','Mrrp, hangat banget'],'🌶️':['PEDEEEES!! HUH HAH!!','Mulutku jadi naga! 🐉']};
+  $('#body').innerHTML='<div class="catbox"><div class="bubble" id="bub"></div><div id="cat">😺</div></div><div class="food">'+
+    Object.keys(food).map(f=>'<button data-f="'+f+'">'+f+'</button>').join('')+'</div>';
+  const ct=$('#cat'),bub=$('#bub');
+  const upd=()=>stat(['Sayang ❤️',love],['Kenyang',full+'%']);
+  const say=t=>{bub.textContent=t};
+  upd();say('Meong~ elus aku dong 😽');
+  function face(e,cls,ms){
+    ct.className='';void ct.offsetWidth;
+    ct.textContent=e;ct.className=cls||'';
+    setTimeout(()=>{if(id===run&&!busy){ct.textContent='😺';ct.className=''}},ms||700);
+  }
+  function fl(e){
+    const s=document.createElement('span');
+    s.className='fl';s.textContent=e;
+    s.style.left=(25+rnd(50))+'%';s.style.top='55%';
+    $('.catbox').appendChild(s);
+    setTimeout(()=>s.remove(),1200);
+  }
+  ct.onclick=()=>{
+    if(busy)return;
+    love++;tick=0;inc('cat');upd();
+    fl('❤️');tone(90,70,.2,'sawtooth',.08);
+    if(love%12===0){
+      face('😹','spin',900);say('Guling-guling! Aku nggak bisa berhenti 😹');
+      tone(300,700,.3,'triangle');
+    }else{
+      face('😻','wob');
+      if(love%4===0){say(talk[rnd(talk.length)]);meow()}
+    }
+  };
+  $('.food').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(busy)return;
+    const f=b.dataset.f,l=food[f];
+    tick=0;say(l[rnd(l.length)]);fl(f);
+    if(f==='🌶️'){
+      face('🙀','shake',1200);tone(200,900,.3,'square',.1);
+      setTimeout(()=>{if(id===run){fl('🔥');say('Air! Mana air?! 💦')}},700);
+      setTimeout(()=>{if(id===run){fl('💦');say('Hhh... oke. Sekarang aku pemberani.')}},1800);
+      return;
+    }
+    full=Math.min(100,full+25);upd();
+    face('😸','wob');meow();
+    if(full>=100){
+      busy=true;
+      setTimeout(()=>{
+        if(id!==run)return;
+        say('Kenyang... ngantuk... zzz');
+        ct.className='';ct.textContent='😽';
+        for(let i=0;i<4;i++)setTimeout(()=>{if(id===run)fl('💤')},i*800);
+        setTimeout(()=>{
+          if(id!==run)return;
+          busy=false;full=50;upd();
+          ct.textContent='😺';say('Segar! Ayo main lagi 😼');meow();
+        },3500);
+      },900);
+    }
+  });
+  T=setInterval(()=>{
+    tick++;
+    if(tick>=8&&!busy){say(idle[rnd(idle.length)]);tick=0}
+  },1000);
+}
+
+home();
+</script>
+</body>
+</html>
