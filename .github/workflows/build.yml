@@ -23,7 +23,7 @@ jobs:
         run: |
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init TapGabut com.gabut.tapgame --web-dir=www
+          npx cap init "Asah Otak" com.asah.otak --web-dir=www
           npx cap add android
           npx cap sync android
 
@@ -35,5 +35,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TapGabut-apk
+          name: AsahOtak-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
