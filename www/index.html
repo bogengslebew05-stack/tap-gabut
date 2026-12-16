@@ -27,7 +27,7 @@ h1{margin:0 0 4px;font-size:30px}
 #bar i{display:block;height:100%;width:100%;background:var(--b);transition:width 1s linear}
 .msg{text-align:center;min-height:28px;margin-bottom:10px;opacity:.9}
 #body{flex:1;display:flex;flex-direction:column;justify-content:center}
-.q{font-size:48px;font-weight:700;text-align:center;margin:10px 0 28px}
+.q{font-size:48px;font-weight:700;text-align:center;margin:10px 0 18px}
 .ans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn{background:var(--card);border:1px solid #ffffff22;color:#fff;font-size:28px;padding:22px 0;border-radius:18px}
 .btn.ok{background:var(--b);color:#05301f}
@@ -53,6 +53,7 @@ h1{margin:0 0 4px;font-size:30px}
 .food{display:flex;gap:10px;margin-top:22px;justify-content:center}
 .food button{font-size:30px;background:var(--card);border:1px solid #ffffff22;border-radius:16px;padding:12px 16px}
 .food button:active{transform:scale(.9)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
 #res{position:absolute;inset:0;background:#0f1226f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
 .big{font-size:52px;font-weight:800}
 .go{background:var(--a);border:0;color:#fff;font-size:20px;padding:14px 34px;border-radius:30px}
@@ -62,11 +63,12 @@ h1{margin:0 0 4px;font-size:30px}
 
 <div id="home" class="scr">
   <h1>🧠 Asah Otak</h1>
-  <p class="sub">Latih otak, atau santai dulu sama kucing</p>
+  <p class="sub">Latih otak, belajar, atau santai dulu</p>
   <div class="card" onclick="math()"><div class="ic" style="background:#7c5cff33">➗</div><div><b>Hitung Kilat</b><small id="h1"></small></div></div>
   <div class="card" onclick="mem()"><div class="ic" style="background:#25d0ab33">🃏</div><div><b>Memori Kartu</b><small id="h2"></small></div></div>
   <div class="card" onclick="simon()"><div class="ic" style="background:#ff6b8b33">🎵</div><div><b>Urutan Ingat</b><small id="h3"></small></div></div>
   <div class="card" onclick="cat()"><div class="ic" style="background:#ffc85733">🐱</div><div><b>Kucing Nyaman</b><small id="h4"></small></div></div>
+  <div class="card" onclick="eng()"><div class="ic" style="background:#4da3ff33">🔤</div><div><b>Belajar Inggris</b><small>Dari nol, ada gambar dan suara 🔊</small></div></div>
 </div>
 
 <div id="g" class="scr hid">
@@ -122,9 +124,18 @@ function tone(a,b,d,ty,v){
 }
 function beep(f){tone(f,f,.15)}
 function meow(){tone(450,850,.22,'triangle');setTimeout(()=>tone(850,420,.28,'triangle'),220)}
+function speak(t){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang='en-US';u.rate=.8;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 
 function home(){
   run++;clearInterval(T);
+  try{speechSynthesis.cancel()}catch(e){}
   $('#g').classList.add('hid');
   $('#res').classList.add('hid');
   $('#home').classList.remove('hid');
@@ -226,6 +237,72 @@ function mem(){
         ok++;f=[];
         if(ok===8){
           const nb=setBest('mem',mv,1);
+          fin(mv+' langkah',t+' detik · '+(nb?'Rekor baru! 🎉':'Rekor: '+best('mem')+' langkah'),mem);
+        }
+      }else{
+        lock=true;
+        setTimeout(()=>{ks[a].classList.remove('on');ks[b].classList.remove('on');f=[];lock=false},700);
+      }
+    }
+  });
+}
+
+/* 3. URUTAN INGAT */
+function simon(){
+  openG('Urutan Ingat');
+  const id=run;
+  const col=['#ff6b8b','#25d0ab','#ffc857','#7c5cff'],fr=[262,330,392,523];
+  let seq=[],lv=0,inp=0,can=false;
+  $('#body').innerHTML='<div class="simon">'+col.map(c=>'<button class="pad" style="background:'+c+'"></button>').join('')+'</div>';
+  const pads=[...$('#body').querySelectorAll('.pad')];
+  const upd=()=>stat(['Level',lv],['Rekor',best('simon')||0]);
+  async function flash(i,ms){
+    pads[i].classList.add('lit');beep(fr[i]);
+    await sleep(ms);
+    pads[i].classList.remove('lit');
+  }
+  async function play(){
+    can=false;$('#msg').textContent='Perhatikan...';
+    await sleep(700);
+    for(const s of seq){
+      if(id!==run)return;
+      await flash(s,Math.max(200,450-lv*15));
+      await sleep(150);
+    }
+    if(id!==run)return;
+    inp=0;can=true;$('#msg').textContent='Giliranmu!';
+  }
+  function nextLv(){
+    if(id!==run)return;
+    lv++;seq.push(rnd(4));upd();play();
+  }
+  pads.forEach((p,i)=>p.onclick=()=>{
+    if(!can)return;
+    flash(i,150);
+    if(i!==seq[inp]){
+      can=false;
+      const done=lv-1;
+      const nb=done>0&&setBest('simon',done);
+      setTimeout(()=>fin(done+' level',nb?'Rekor baru! 🎉':'Rekor: '+(best('simon')||0)+' level',simon),400);
+      return;
+    }
+    inp++;
+    if(inp===seq.length){
+      can=false;$('#msg').textContent='Bagus! 👍';
+      setTimeout(nextLv,700);
+    }
+  });
+  upd();nextLv();
+}
+
+/* 4. KUCING NYAMAN */
+function cat(){
+  openG('Kucing Nyaman');
+  const id=run;
+  let love=0,full=0,busy=false,tick=0;
+  const talk=['Mrrp... di situ, enak...','Lagi dong, jangan berhenti!','Aku bukan guling, tapi boleh sih.','Dengkurku bunyi sendiri lho 😳','Hari ini kamu hebat. Aku yang bilang.','Sstt, aku lagi pura-pura sibuk.','Tangan kamu hangat, aku jadi betah.','Tarik napas... hembuskan... meong.','Aku punya 9 nyawa, 9 elusan juga boleh.'];
+  const idle=['Halo? Kamu masih di situ? 👀','Aku nungguin dielus nih...','Ada semut lewat... aku curiga 🐜','Aku bukan tidur, cuma merem panjang.','Kalau lapar bilang ya, aku juga lapar.','Tadi aku mimpi jadi singa. Auman: meow.'];
+  const food={'🐟':['Ikaest('mem',mv,1);
           fin(mv+' langkah',t+' detik · '+(nb?'Rekor baru! 🎉':'Rekor: '+best('mem')+' langkah'),mem);
         }
       }else{
